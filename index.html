@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Media Downloader</title>
+    <style>
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+        }
+        
+        body { 
+            background-color: #0a0a0a; 
+            color: #f5f5f7; 
+            padding: 80px 20px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container { 
+            max-width: 680px; 
+            width: 100%; 
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        h1 { 
+            font-size: 2.2rem; 
+            font-weight: 300; 
+            letter-spacing: -1px; 
+            color: #ffffff;
+            text-align: center;
+            animation: fadeIn 0.6s ease-out;
+        }
+        
+        .input-group { 
+            display: flex; 
+            background: #161618; 
+            border: 1px solid #222224; 
+            border-radius: 12px; 
+            padding: 6px; 
+            width: 100%;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        .input-group:focus-within {
+            border-color: #444446;
+            box-shadow: 0 0 0 1px #444446;
+        }
+
+        input { 
+            flex: 1; 
+            background: transparent; 
+            border: none; 
+            padding: 14px 18px; 
+            color: #fff; 
+            font-size: 1rem; 
+            outline: none; 
+        }
+
+        input::placeholder { 
+            color: #555559; 
+        }
+
+        button.action-btn { 
+            background: #ffffff; 
+            color: #0a0a0a; 
+            border: none; 
+            padding: 0 28px; 
+            font-weight: 500; 
+            font-size: 0.95rem;
+            border-radius: 8px; 
+            cursor: pointer; 
+            transition: background 0.2s ease, transform 0.1s ease; 
+        }
+
+        button.action-btn:hover { 
+            background: #e5e5ea; 
+        }
+
+        button.action-btn:active {
+            transform: scale(0.98);
+        }
+        
+        .status { 
+            color: #86868b; 
+            font-size: 0.9rem; 
+            display: none; 
+            text-align: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .error { 
+            color: #ff453a !important; 
+        }
+
+        /* Results Containers */
+        .result-box { 
+            background: #161618; 
+            border: 1px solid #222224; 
+            border-radius: 16px; 
+            padding: 32px; 
+            display: none; 
+            animation: expandOpen 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .result-title { 
+            font-size: 1.05rem; 
+            margin-bottom: 24px; 
+            color: #aeaeae; 
+            font-weight: 400; 
+            line-height: 1.5;
+        }
+
+        /* Direct Asset Download Actions */
+        .download-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .download-btn { 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #222224; 
+            color: #ffffff; 
+            text-decoration: none; 
+            padding: 16px; 
+            border-radius: 10px; 
+            font-size: 0.95rem; 
+            font-weight: 500; 
+            border: 1px solid #2c2c2e; 
+            transition: background 0.2s, border-color 0.2s, transform 0.1s;
+        }
+
+        .download-btn:hover { 
+            background: #2c2c2e; 
+            border-color: #444446;
+        }
+
+        .download-btn:active {
+            transform: scale(0.99);
+        }
+
+        /* Profile Selection Grid */
+        .select-all-wrapper { 
+            display: flex; 
+            align-items: center; 
+            margin-bottom: 20px; 
+            font-size: 0.9rem; 
+            color: #86868b; 
+            gap: 10px; 
+            user-select: none;
+        }
+
+        .select-all-wrapper input {
+            cursor: pointer;
+            accent-color: #fff;
+            width: 16px;
+            height: 16px;
+        }
+
+        .grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); 
+            gap: 12px; 
+            max-height: 480px; 
+            overflow-y: auto; 
+            padding-right: 4px; 
+        }
+
+        /* Custom Scrollbar for Minimalist Appearance */
+        .grid::-webkit-scrollbar { width: 6px; }
+        .grid::-webkit-scrollbar-track { background: transparent; }
+        .grid::-webkit-scrollbar-thumb { background: #2c2c2e; border-radius: 3px; }
+
+        .grid-card { 
+            background: #0a0a0a; 
+            border-radius: 8px; 
+            position: relative; 
+            cursor: pointer; 
+            overflow: hidden; 
+            aspect-ratio: 3/4; 
+            border: 2px solid transparent;
+            transition: transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .grid-card img { 
+            width: 100%; 
+            height: 100%; 
+            object-fit: cover; 
+            transition: opacity 0.2s;
+        }
+
+        .grid-card-overlay { 
+            position: absolute; 
+            bottom: 0; 
+            left: 0; 
+            right: 0; 
+            background: linear-gradient(transparent, rgba(0,0,0,0.85)); 
+            padding: 12px 8px 8px 8px; 
+            font-size: 0.75rem; 
+            color: #e5e5ea; 
+            white-space: nowrap; 
+            overflow: hidden; 
+            text-overflow: ellipsis; 
+        }
+
+        /* Active selection styling */
+        .grid-card.selected {
+            border-color: #ffffff;
+            transform: scale(0.96);
+        }
+
+        .grid-card.selected img {
+            opacity: 0.7;
+        }
+
+        /* Smooth Floating Footer Bar */
+        .sticky-footer { 
+            position: fixed; 
+            bottom: 32px; 
+            left: 50%; 
+            transform: translate(-50%, 20px); 
+            background: #161618; 
+            border: 1px solid #222224; 
+            padding: 14px 28px; 
+            border-radius: 40px; 
+            box-shadow: 0 12px 36px rgba(0,0,0,0.6); 
+            display: none; 
+            align-items: center; 
+            gap: 24px; 
+            z-index: 100; 
+            opacity: 0;
+            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+        }
+
+        .sticky-footer.active {
+            display: flex;
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+
+        /* Structural Animations */
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes expandOpen { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Downloader</h1>
+    
+    <div class="input-group">
+        <input type="text" id="userInput" placeholder="Paste link or enter @username">
+        <button class="action-btn" onclick="processInput()">Fetch</button>
+    </div>
+    
+    <div id="statusMsg" class="status"></div>
+    <div id="resultBox" class="result-box"></div>
+</div>
+
+<div id="stickyFooter" class="sticky-footer">
+    <span id="selectedCount" style="font-size: 0.9rem; color: #86868b;">0 items selected</span>
+    <button class="action-btn" onclick="triggerBulkDownload()" style="padding: 10px 20px; font-size: 0.9rem;">Download</button>
+</div>
+
+<script>
+    let fetchedVideosArray = [];
+
+    async function processInput() {
+        const input = document.getElementById('userInput').value.trim();
+        const statusMsg = document.getElementById('statusMsg');
+        const resultBox = document.getElementById('resultBox');
+        const footer = document.getElementById('stickyFooter');
+
+        if (!input) return;
+
+        statusMsg.className = "status";
+        statusMsg.innerText = "Connecting...";
+        statusMsg.style.display = "block";
+        resultBox.style.display = "none";
+        footer.classList.remove('active');
+        setTimeout(() => { if(!footer.classList.contains('active')) footer.style.display = "none"; }, 300);
+        fetchedVideosArray = [];
+
+        const isUsername = input.startsWith('@') || !input.includes('tiktok.com');
+        const endpoint = isUsername ? 'http://localhost:5000/api/user/posts' : 'http://localhost:5000/api/download';
+        const payload = isUsername ? { username: input } : { url: input };
+
+        try {
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+
+            if (data.error) {
+                statusMsg.className = "status error";
+                statusMsg.innerText = data.error;
+                return;
+            }
+
+            statusMsg.style.display = "none";
+            resultBox.style.display = "block";
+
+            if (data.type === 'video' || data.type === 'slideshow') {
+                renderSingleMedia(data);
+            } else if (data.type === 'profile') {
+                renderProfileGrid(data.videos);
+            }
+        } catch (err) {
+            statusMsg.className = "status error";
+            statusMsg.innerText = "Connection failed.";
+        }
+    }
+
+    function renderSingleMedia(data) {
+        const box = document.getElementById('resultBox');
+        let html = `<div class="result-title">${data.title}</div>`;
+        html += `<div class="download-container">`;
+        
+        data.media.forEach((url, i) => {
+            const label = data.type === 'slideshow' ? `Download Image ${i + 1}` : 'Download Clean Video';
+            html += `<a href="${url}" target="_blank" class="download-btn">${label}</a>`;
+        });
+        
+        html += `</div>`;
+        box.innerHTML = html;
+    }
+
+    function renderProfileGrid(videos) {
+        fetchedVideosArray = videos;
+        const box = document.getElementById('resultBox');
+        
+        const footer = document.getElementById('stickyFooter');
+        footer.style.display = "flex";
+        setTimeout(() => footer.classList.add('active'), 10);
+        
+        updateCount();
+
+        let html = `
+            <div class="select-all-wrapper">
+                <input type="checkbox" id="selectAll" onchange="toggleSelectAll(this)">
+                <label for="selectAll">Select All Items</label>
+            </div>
+            <div class="grid">
+        `;
+
+        videos.forEach((video, index) => {
+            html += `
+                <div class="grid-card" id="card-${index}" onclick="toggleCard(${index})">
+                    <img src="${video.cover}" alt="thumbnail">
+                    <div class="grid-card-overlay">${video.title}</div>
+                </div>
+            `;
+        });
+
+        html += `</div>`;
+        box.innerHTML = html;
+    }
+
+    function toggleCard(index) {
+        const card = document.getElementById(`card-${index}`);
+        card.classList.toggle('selected');
+        updateCount();
+    }
+
+    function toggleSelectAll(masterCb) {
+        const cards = document.querySelectorAll('.grid-card');
+        cards.forEach((card) => {
+            if (masterCb.checked) {
+                card.classList.add('selected');
+            } else {
+                card.classList.remove('selected');
+            }
+        });
+        updateCount();
+    }
+
+    function updateCount() {
+        const selected = document.querySelectorAll('.grid-card.selected').length;
+        document.getElementById('selectedCount').innerText = `${selected} items selected`;
+    }
+
+    function triggerBulkDownload() {
+        const selectedCards = document.querySelectorAll('.grid-card.selected');
+        if (selectedCards.length === 0) return;
+
+        selectedCards.forEach((card) => {
+            const idString = card.id.split('-')[1];
+            const index = parseInt(idString, 10);
+            const videoData = fetchedVideosArray[index];
+            
+            if (videoData && videoData.play_url) {
+                const link = document.createElement('a');
+                link.href = videoData.play_url;
+                link.target = "_blank";
+                link.download = `${videoData.id}.mp4`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+        });
+    }
+</script>
+</body>
+</html>
